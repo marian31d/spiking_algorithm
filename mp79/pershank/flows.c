@@ -23,7 +23,7 @@
 #define START_SAMPLE 108000000u   // 5400 s * 20 kHz: first sample after the freeze_sec learning window
 #endif
 #ifndef USE_TH
-#define USE_TH 1                  // 1: also require cf > TH[t] (per-template threshold, TH.h)
+#define USE_TH 0                  // 1: also require cf > TH[t] (per-template threshold, TH.h)
 #endif
 
 // Include array hearder files for configuration
@@ -365,7 +365,7 @@ void flows_step(const int16_t *frame, uint32_t i) {
 #define DAT_FILE "/data/mP79/dat/mP79_17/mP79_17.dat"
 #endif
 #ifndef RESULTS_DIR
-#define RESULTS_DIR "/data/results/mP79_res/flows_c/pershank/with_th/3.5"
+#define RESULTS_DIR "/data/results/mP79_res/flows_c/pershank/no_th/3.5"
 #endif
 #define TEMPLATES_FILE "spike_templates.npy"
 #ifndef N_SAMPLES
