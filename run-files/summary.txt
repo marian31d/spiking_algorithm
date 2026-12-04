@@ -1,0 +1,75 @@
+======================================================================
+GUI vs FLOW SUMMARY (ALL scores, ALL clusters + GOOD-only)
+======================================================================
+GUI phy:  /data/results/mds2_res/IIR/updated_clu/baseline_det/1
+FLOW phy: /data/results/mds2_res/IIR/updated_clu/baseline_det/seedchange
+tol (samples): 2
+
+Matched spikes: 11796217
+Matched spikes/GUI window spikes: 95.63%
+Unmatched GUI spikes (in window):  539141  (4.4% of GUI window)
+Unmatched FLOW spikes (in window): 519672  (4.2% of FLOW window)
+GUI total spikes:  12335358  (in window: 12335358)
+FLOW total spikes: 12315889  (in window: 12315889)
+GUI unique clusters (matched spikes):  353
+FLOW unique clusters (matched spikes): 366
+
+Label file (GUI):  cluster_KSLabel.tsv
+Label file (FLOW): cluster_KSLabel.tsv
+GUI good clusters (from TSV):  164
+FLOW good clusters (from TSV): 164
+
+Hungarian 1:1 mapping method: hungarian (max overlap counts)
+Mapped pairs (nonzero overlap): 344
+
+Template similarity (cosine) best-match stats:
+Score definition:
+  -1 = opposite
+  0 = unrelated
+  1 = identical
+  ALL clusters:
+    GUI→FLOW: mean=0.9668, spike-wt=0.9925, sqrt-wt=0.9883  (n=353)
+    FLOW→GUI: mean=0.9543, spike-wt=0.9913, sqrt-wt=0.9830  (n=366)
+  GOOD-only:
+    GUI→FLOW: mean=0.9814, spike-wt=0.9990, sqrt-wt=0.9964  (n=164)
+    FLOW→GUI: mean=0.9415, spike-wt=0.9932, sqrt-wt=0.9799  (n=164)
+
+Precision (O/|FLOW|) best-match stats (percent):
+  ALL clusters:
+    GUI→FLOW: mean=77.50%, spike-wt=88.79%, sqrt-wt=86.05%  (n=353)
+    FLOW→GUI: mean=81.64%, spike-wt=88.31%, sqrt-wt=86.85%  (n=366)
+  GOOD-only:
+    GUI→FLOW: mean=83.75%, spike-wt=92.78%, sqrt-wt=91.08%  (n=164)
+    FLOW→GUI: mean=80.94%, spike-wt=91.08%, sqrt-wt=88.13%  (n=164)
+
+Recall (O/|GUI|) best-match stats (percent):
+  ALL clusters:
+    GUI→FLOW: mean=82.57%, spike-wt=88.56%, sqrt-wt=86.99%  (n=353)
+    FLOW→GUI: mean=75.04%, spike-wt=88.45%, sqrt-wt=84.32%  (n=366)
+  GOOD-only:
+    GUI→FLOW: mean=90.00%, spike-wt=93.30%, sqrt-wt=92.66%  (n=164)
+    FLOW→GUI: mean=72.79%, spike-wt=89.46%, sqrt-wt=84.03%  (n=164)
+
+F1 (2O/(|GUI|+|FLOW|)) best-match stats (percent):
+  ALL clusters:
+    GUI→FLOW: mean=77.06%, spike-wt=87.27%, sqrt-wt=84.82%  (n=353)
+    FLOW→GUI: mean=74.71%, spike-wt=87.19%, sqrt-wt=83.75%  (n=366)
+  GOOD-only:
+    GUI→FLOW: mean=84.36%, spike-wt=92.90%, sqrt-wt=91.31%  (n=164)
+    FLOW→GUI: mean=72.93%, spike-wt=89.50%, sqrt-wt=84.24%  (n=164)
+
+Min-norm (O/min(|GUI|,|FLOW|)) best-match stats (percent):
+  ALL clusters:
+    GUI→FLOW: mean=85.44%, spike-wt=92.38%, sqrt-wt=90.46%  (n=353)
+    FLOW→GUI: mean=84.33%, spike-wt=91.83%, sqrt-wt=89.69%  (n=366)
+  GOOD-only:
+    GUI→FLOW: mean=91.02%, spike-wt=94.03%, sqrt-wt=93.52%  (n=164)
+    FLOW→GUI: mean=82.95%, spike-wt=92.70%, sqrt-wt=89.81%  (n=164)
+
+Outputs:
+  /data/spiking_algorithm/run-files/hungarian_mapping.csv
+  /data/spiking_algorithm/run-files/per_gui_best_match.csv
+  /data/spiking_algorithm/run-files/heatmap_template_similarity.png
+  /data/spiking_algorithm/run-files/heatmap_overlap_row_norm.png
+  /data/spiking_algorithm/run-files/heatmap_f1.png
+  /data/spiking_algorithm/run-files/heatmap_min_norm.png

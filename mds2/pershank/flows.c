@@ -365,9 +365,9 @@ void flows_step(const int16_t *frame, uint32_t i) {
 #define DAT_FILE "/data/mDS2/dat/mDS2_02/mDS2_02.dat"
 #endif
 #ifndef RESULTS_DIR
-#define RESULTS_DIR "/data/results/mds2_res/flows_c/pershank/no_th"
+#define RESULTS_DIR "/data/results/mds2_res/flows_c/pershank/no_th/3.5"
 #endif
-#define TEMPLATES_FILE "spike_templates.npy"
+#define TEMPLATES_FILE "spike_clusters.npy"
 #ifndef N_SAMPLES
 #define N_SAMPLES 0u      // samples to process from START_SAMPLE; 0 = to the end of the file
 #endif

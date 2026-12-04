@@ -23,7 +23,7 @@
 #define START_SAMPLE 108000000u   // 5400 s * 20 kHz: first sample after the freeze_sec learning window
 #endif
 #ifndef USE_TH
-#define USE_TH 1                  // 1: also require cf > TH[t] (per-template threshold, TH.h)
+#define USE_TH 0                  // 1: also require cf > TH[t] (per-template threshold, TH.h)
 #endif
 
 // Include array hearder files for configuration
@@ -51,7 +51,7 @@
 #define NT 61
 #define NPCS 3
 #define FS 20000
-#define V_TH 3.5f                // magnitude trigger on whitened data — TUNE
+#define V_TH 3.0f                // magnitude trigger on whitened data — TUNE
 //Algorithm specific constants
 #define LAG 3
 #define NT_TRIG 61               // 20 pre-peak + peak + 2  (peak at nt0min=20)
@@ -365,7 +365,7 @@ void flows_step(const int16_t *frame, uint32_t i) {
 #define DAT_FILE "/data/mS51/dat/mS51_49/mS51_49.dat"
 #endif
 #ifndef RESULTS_DIR
-#define RESULTS_DIR "/data/results/mS51_res/flows_c/pershank/with_th"
+#define RESULTS_DIR "/data/results/mS51_res/flows_c/pershank/no_th/3"
 #endif
 #define TEMPLATES_FILE "spike_clusters.npy"
 #ifndef N_SAMPLES

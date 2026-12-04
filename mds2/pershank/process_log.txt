@@ -1730,9 +1730,9 @@ Processed 172700000 samples... out of 173010960
 Processed 172800000 samples... out of 173010960
 Processed 172900000 samples... out of 173010960
 Processed 173000000 samples... out of 173010960
-Processing complete. Detected 10105456 spikes.
+Processing complete. Detected 12255585 spikes.
 Saving results in Kilosort format...
-Saved 10105456 spikes to /data/results/mds2_res/flows_c/pershank/no_th/spike_times.npy
-Saved 10105456 spikes to /data/results/mds2_res/flows_c/pershank/no_th/spike_templates.npy
-Saved 10105456 spikes to /data/results/mds2_res/flows_c/pershank/no_th/amplitudes.npy
+Saved 12255585 spikes to /data/results/mds2_res/flows_c/pershank/no_th/3/spike_times.npy
+Saved 12255585 spikes to /data/results/mds2_res/flows_c/pershank/no_th/3/spike_clusters.npy
+Saved 12255585 spikes to /data/results/mds2_res/flows_c/pershank/no_th/3/amplitudes.npy
 Done!

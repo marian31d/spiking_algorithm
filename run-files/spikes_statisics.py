@@ -1,4 +1,5 @@
 import os
+import re
 import csv
 import numpy as np
 import matplotlib
@@ -82,6 +83,39 @@ def spikes_by_shank(ops, Wall, shank, clu, times):
           f"{keep.sum()} spikes after filtering.\n")
     return filtered_times, filtered_clu
 
+
+def spikes_by_shank_c(shank_info, shank, clu, times):
+    """
+    Keep only the spikes of one shank in a C sorter run (flows_c pershank).
+
+    The C run has no Wall.npy and uses global template ids: the templates of
+    shank s are shank_offset[s] .. shank_offset[s+1]-1, and shank s is the
+    Kilosort folder shank_<shank_id[s]>. Both arrays are read from the
+    shank_info.h the C run was built with.
+
+    shank_info: path to shank_info.h
+    shank:      shank id as in shank_id (the N of shank_<N>)
+    clu, times: spike_clusters and spike_times of the C run
+    Returns (filtered_times, filtered_clu), or (None, None) if the shank is not
+    in shank_info.h.
+    """
+    txt = Path(shank_info).read_text()
+
+    def arr(name):
+        body = re.search(name + r"\[\d+\]\s*=\s*\{([^}]*)\}", txt).group(1)
+        return [int(x) for x in body.split(",") if x.strip()]
+
+    ids, off = arr("shank_id"), arr("shank_offset")
+    if shank not in ids:
+        print(f"Warning: shank {shank} not in {shank_info}.")
+        return None, None
+    s = ids.index(shank)
+    keep = (clu >= off[s]) & (clu < off[s + 1])
+    print(f"Shank {shank}: {off[s + 1] - off[s]} templates, "
+          f"{keep.sum()} spikes after filtering.\n")
+    return times[keep], clu[keep]
+
+
 def compare_spikes_by_shank(ops, gui_times, gui_clu, shank_times, shank_clu, shank, out_dir, tol=0):
     """
     Compare the GUI sorting with one other sorting (e.g. a single-shank run) over
@@ -113,7 +147,7 @@ def compare_spikes_by_shank(ops, gui_times, gui_clu, shank_times, shank_clu, sha
 
 
 def compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, flow_dir, out_dir, tol=0, name="",
-                       t_start=0, t_end=-1, maskflows=0):
+                       t_start=0, t_end=-1, maskflows=0, shank_info=None, ref_flow=False):
     """
     Compare every single-shank run in `flow_dir` (its shank_<N> folders) with the
     whole-probe GUI run restricted to the same shank.
@@ -123,6 +157,10 @@ def compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, flow_dir, out_dir, tol
     shank run by compare_spikes_by_shank (coverage and spike-weighted min_norm,
     matching within +-tol samples). N is the probe's kcoords value, the number
     Kilosort uses when it names the shank_<N> folder.
+    When the GUI is a C sorter run (no Wall.npy), pass its `shank_info` (path to
+    shank_info.h) and the GUI spikes are filtered with spikes_by_shank_c instead.
+    ref_flow=True makes the shank runs the reference: coverage = matched / shank-run
+    spikes and min_norm is the best per shank-run cluster (default: the GUI).
 
     A last row 'all' pools the shanks: total matched / total GUI spikes, and min_norm
     weighted by each shank's matched spikes (the same as one spike-weighted average
@@ -141,7 +179,10 @@ def compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, flow_dir, out_dir, tol
     rows = []
     for shank_dir in shank_dirs:
         shank = int(shank_dir.name.split("_")[1])
-        gt_all, gc_all = spikes_by_shank(ops, gui_Wall, shank, gui_clu, gui_times)
+        if shank_info is not None:   # C run: shank from the template id
+            gt_all, gc_all = spikes_by_shank_c(shank_info, shank, gui_clu, gui_times)
+        else:
+            gt_all, gc_all = spikes_by_shank(ops, gui_Wall, shank, gui_clu, gui_times)
         if gt_all is None:
             break
         gt, gc = time_window(gt_all, gc_all, t_start, t_end, fs,
@@ -151,10 +192,14 @@ def compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, flow_dir, out_dir, tol
         if maskflows:
             st, sc = time_window(st_all, sc_all, t_start, t_end, fs,
                                  label=f"FLOW shank {shank}" if windowed else "")
-        coverage, min_norm, matched, gui_n = compare_spikes_by_shank(
-            ops, gt, gc, st, sc, shank, out_dir, tol=tol)
-        rows.append({"dataset": name, "shank": shank,
-                     "whole_run_total": int(gt_all.size), "whole_run_spikes": gui_n,
+        if ref_flow:   # shank run first: it is the reference
+            coverage, min_norm, matched, _ = compare_spikes_by_shank(
+                ops, st, sc, gt, gc, shank, out_dir, tol=tol)
+        else:
+            coverage, min_norm, matched, _ = compare_spikes_by_shank(
+                ops, gt, gc, st, sc, shank, out_dir, tol=tol)
+        rows.append({"dataset": name, "shank": shank, "reference": "flow" if ref_flow else "gui",
+                     "whole_run_total": int(gt_all.size), "whole_run_spikes": int(gt.size),
                      "shank_run_total": int(st_all.size), "shank_run_spikes": int(st.size),
                      "matched": matched,
                      "coverage_pct": round(coverage, 2), "min_norm": round(min_norm, 4)})
@@ -165,13 +210,14 @@ def compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, flow_dir, out_dir, tol
 
     # pooled over shanks
     n_gui = sum(r["whole_run_spikes"] for r in rows)
+    n_ref = sum(r["shank_run_spikes" if ref_flow else "whole_run_spikes"] for r in rows)
     n_match = sum(r["matched"] for r in rows)
     mn_all = sum(r["min_norm"] * r["matched"] for r in rows if np.isfinite(r["min_norm"])) / max(n_match, 1)
-    rows.append({"dataset": name, "shank": "all",
+    rows.append({"dataset": name, "shank": "all", "reference": rows[0]["reference"],
                  "whole_run_total": sum(r["whole_run_total"] for r in rows), "whole_run_spikes": n_gui,
                  "shank_run_total": sum(r["shank_run_total"] for r in rows),
                  "shank_run_spikes": sum(r["shank_run_spikes"] for r in rows), "matched": n_match,
-                 "coverage_pct": round(100.0 * n_match / max(n_gui, 1), 2), "min_norm": round(mn_all, 4)})
+                 "coverage_pct": round(100.0 * n_match / max(n_ref, 1), 2), "min_norm": round(mn_all, 4)})
 
     csv_path = Path(out_dir) / f"shank_runs_vs_whole_{name}.csv"
     with open(csv_path, "w", newline="") as fh:
@@ -187,7 +233,8 @@ def compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, flow_dir, out_dir, tol
     print(f"{name}: GUI total spikes:  {gui_times.size}  (in window: {gui_in}){gui_note}")
     print(f"{name}: FLOW total spikes (all shanks): {rows[-1]['shank_run_total']}  "
           f"(in window: {rows[-1]['shank_run_spikes']}{flow_note})")
-    print(f"{name}: all shanks pooled: coverage={rows[-1]['coverage_pct']:.2f}%, "
+    print(f"{name}: all shanks pooled: coverage={rows[-1]['coverage_pct']:.2f}% "
+          f"of the {'FLOW' if ref_flow else 'GUI'} spikes, "
           f"min_norm={rows[-1]['min_norm']:.4f}\nSaved: {csv_path}\n")
     return rows
 
@@ -322,11 +369,17 @@ def load_sorting(d):
     Load one Kilosort output folder.
     Returns (times, clu, Wall): spike_times and spike_clusters as flat int64
     arrays, and Wall.npy as float64 (n_templates, n_channels, n_pcs).
+    Also loads a C sorter run: spike_templates.npy is used when there is no
+    spike_clusters.npy, and Wall is None when there is no Wall.npy.
     """
     d = Path(d)
+    clu_file = d / "spike_clusters.npy"
+    if not clu_file.exists():
+        clu_file = d / "spike_templates.npy"
     times = np.load(d / "spike_times.npy").astype(np.int64, copy=False).reshape(-1)
-    clu   = np.load(d / "spike_clusters.npy").astype(np.int64, copy=False).reshape(-1)
-    Wall  = np.load(d / "Wall.npy").astype(np.float64, copy=False)
+    clu   = np.load(clu_file).astype(np.int64, copy=False).reshape(-1)
+    Wall  = (np.load(d / "Wall.npy").astype(np.float64, copy=False)
+             if (d / "Wall.npy").exists() else None)
     return times, clu, Wall
 
 
@@ -344,6 +397,9 @@ def main():
     Each dataset entry gives the GUI, baseline and flow folders and the shank;
     ops (fs, batch size, probe) are read from the GUI folder. `tol` is the
     matching tolerance in samples.
+    The GUI can also be a C sorter run (flows_c pershank) in shank_runs mode: it has
+    no ops.npy or Wall.npy, so fs comes from the first flow shank run and the
+    spikes are split by shank with the entry's `shank_info` (shank_info.h).
 
     Time window (as --t_start / --t_end / --maskflows in compare_templates_timewindow):
     only spikes with t_start <= time < t_end (seconds) are used. The GUI is always
@@ -352,11 +408,12 @@ def main():
     """
     # Parameters
     time = 5400
-    tol = 0
+    tol = 2
     t_start = 5400      # seconds; drop spikes before this (e.g. 5400 for the module/5400 runs)
     t_end = -1       # seconds; > 0 drops spikes from here on, -1 = no end
     maskflows = 1    # 1: cut the baseline and flow runs to the same window as the GUI
     shank_runs = True   # each flow/shank_<N> run vs the GUI run filtered to shank N
+    ref_flow = True     # shank_runs: the flow shank runs are the reference (coverage = matched / flow spikes)
     intervals = False
     shanks = False
     compare = False
@@ -367,21 +424,24 @@ def main():
     datasets = {
         "mS51_49": {
             "base":  Path("/data/results/mS51_res/IIR/updated_clu/time/20754"),
-            "gui": Path("/data/results/mS51_res/IIR/updated_clu/baseline_det/1"),
+            "gui": Path("/data/results/mS51_res/flows_c/pershank/no_th/3"),
             "flow": Path("/data/results/mS51_res/IIR/updated_clu/time/module/5400"),
             "shank": 8,#5,  # shank to analyze for this dataset
+            "shank_info": Path("/data/spiking_algorithm/ms51/pershank/shank_info.h"),  # used when gui is a C run
         },
         "mP79_17": {
             "base":  Path("/data/results/mP79_res/IIR/updated_clu/time/12824"),
-            "gui": Path("/data/results/mP79_res/IIR/updated_clu/baseline_det/1"),
+            "gui": Path("/data/results/mP79_res/flows_c/pershank/no_th/3"),
             "flow": Path("/data/results/mP79_res/IIR/updated_clu/time/module/5400"),
             "shank": 12,#1,  # shank to analyze for this dataset
+            "shank_info": Path("/data/spiking_algorithm/mp79/pershank/shank_info.h"),
         },
         "mDS2_02": {
             "base":  Path("/data/results/mds2_res/IIR/updated_clu/time/14051"),
-            "gui": Path("/data/results/mds2_res/IIR/updated_clu/baseline_det/1"),
+            "gui": Path("/data/results/mds2_res/flows_c/pershank/no_th/3"),
             "flow": Path("/data/results/mds2_res/IIR/updated_clu/time/module/5400"),
             "shank": 4,#3,  # shank to analyze for this dataset
+            "shank_info": Path("/data/spiking_algorithm/mds2/pershank/shank_info.h"),
         },
     }
 
@@ -393,12 +453,20 @@ def main():
             print(f"{name}: time window t_start={t_start} s, "
                   f"t_end={'end' if t_end <= 0 else f'{t_end} s'}, maskflows={maskflows}")
         if shank_runs:
-            ops = np.load(os.path.join(dirs["gui"], "ops.npy"), allow_pickle=True).item()
+            # a C run has no ops.npy: take fs from the first flow shank run instead
+            ops_dir = dirs["gui"] if (dirs["gui"] / "ops.npy").exists() else next(dirs["flow"].glob("shank_*"))
+            ops = np.load(ops_dir / "ops.npy", allow_pickle=True).item()
             gui_times, gui_clu, gui_Wall = load_sorting(dirs["gui"])
+            if gui_times.size == 0:
+                raise ValueError(f"{dirs['gui']} has no spikes (a C run that was stopped early?)")
+            shank_info = dirs.get("shank_info") if gui_Wall is None else None   # C run: no Wall.npy
+            if gui_Wall is None and shank_info is None:
+                raise ValueError(f"{dirs['gui']} has no Wall.npy; add 'shank_info' to the {name} entry.")
             # the GUI is cut to the window inside compare_shank_runs, so it can count both
             compare_shank_runs(ops, gui_times, gui_clu, gui_Wall, dirs["flow"],
                                out_dir, tol=tol, name=name,
-                               t_start=t_start, t_end=t_end, maskflows=maskflows)
+                               t_start=t_start, t_end=t_end, maskflows=maskflows,
+                               shank_info=shank_info, ref_flow=ref_flow)
             continue
 
         if intervals:
