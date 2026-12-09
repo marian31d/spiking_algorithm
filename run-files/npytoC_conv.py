@@ -161,7 +161,7 @@ def to_numpy(x):
     return x.detach().cpu().numpy() if torch.is_tensor(x) else np.asarray(x)
 
 
-def write_shank_info_header(filename, src, shank_ids, nchan, offset, chanMap):
+def write_shank_info_header(filename, src, shank_ids, nchan, offset, chanMap, n_chan_bin):
     """Layout of the combined per-shank arrays: sizes as #defines, the rest as const int arrays."""
     S, C = chanMap.shape
 
@@ -172,7 +172,9 @@ def write_shank_info_header(filename, src, shank_ids, nchan, offset, chanMap):
         f.write(f"// Header file for {src}\n")
         f.write("// Per-shank layout of Wall.h, Wall_nm.h, TH.h, Wrot.h, wPCA.h\n")
         f.write("#ifndef SHANK_INFO_H\n#define SHANK_INFO_H\n\n")
-        f.write(f"#define N_SHANKS {S}\n#define NCHAN_MAX {C}\n#define NCLU_ALL {int(offset[-1])}\n\n")
+        f.write(f"#define N_SHANKS {S}\n#define NCHAN_MAX {C}\n#define NCLU_ALL {int(offset[-1])}\n")
+        f.write("// channels per time step: NCHAN_BIN in the .dat file, the shanks use the first NCHAN of them\n")
+        f.write(f"#define NCHAN {int(chanMap.max()) + 1}\n#define NCHAN_BIN {int(n_chan_bin)}\n\n")
         f.write("// shank number N of each shank_<N> folder (the probe's kcoords value)\n")
         f.write(arr("shank_id", shank_ids))
         f.write("// real channels per shank; local channels nchan..NCHAN_MAX-1 are zero padding\n")
@@ -202,7 +204,7 @@ def export_per_shank(flow_dir, out_dir):
       TH.h          (NCLU_ALL,)                       5th-percentile score per template
       Wrot.h        (N_SHANKS, NCHAN_MAX, NCHAN_MAX)  whitening matrix per shank
       wPCA.h        (N_SHANKS, NPCS, NT)              PC basis per shank (each run learns its own)
-      shank_info.h  N_SHANKS, NCHAN_MAX, NCLU_ALL, shank_id, shank_nchan,
+      shank_info.h  N_SHANKS, NCHAN_MAX, NCLU_ALL, NCHAN, NCHAN_BIN, shank_id, shank_nchan,
                     shank_offset and shank_chanMap (see write_shank_info_header)
     Padded channels are zero in Wall and Wrot, so they add nothing to the dot products.
     """
@@ -221,6 +223,8 @@ def export_per_shank(flow_dir, out_dir):
     C, NPCS = int(nchan.max()), Wall_l[0].shape[2]
     offset = np.concatenate([[0], np.cumsum(K)])
     nt_pca = to_numpy(ops_l[0]["wPCA"]).shape
+    n_chan_bin = {int(o["n_chan_bin"]) for o in ops_l}
+    assert len(n_chan_bin) == 1, f"the shank runs read .dat files with different channel counts: {n_chan_bin}"
 
     Wall_all = np.zeros((offset[-1], C, NPCS), dtype=np.float32)
     nm_all = np.zeros(offset[-1], dtype=np.float32)
@@ -260,7 +264,7 @@ def export_per_shank(flow_dir, out_dir):
                          comment=f"shape (N_SHANKS, NCHAN_MAX, NCHAN_MAX) = {Wrot_all.shape}, {see}")
     write_c_float_header(wPCA_all, "wPCA", out_dir / "wPCA.h", src,
                          comment=f"shape (N_SHANKS, NPCS, NT) = {wPCA_all.shape}, {see}")
-    write_shank_info_header(out_dir / "shank_info.h", src, ids, nchan, offset, chanMap)
+    write_shank_info_header(out_dir / "shank_info.h", src, ids, nchan, offset, chanMap, n_chan_bin.pop())
 
 
 def main():

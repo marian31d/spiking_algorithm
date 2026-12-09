@@ -1,0 +1,16 @@
+date:               2026-12-09 22:43:49
+dataset:            ms51
+.dat file:          /data/mS51/dat/mS51_49/mS51_49.dat (135 channels per sample)
+headers:            /data/spiking_algorithm/ms51/pershank (shank_info.h: NCHAN 126, NCHAN_BIN 135)
+sample layout:      output: first 126 channels of the .dat, int16 little endian, 252 bytes; input hex: 135 channels, 270 bytes
+sampling rate:      20000 Hz
+input hex:          /data/mS51/dat/mS51_49/mS51_49.hex
+input hex samples:  415069920: .dat samples 0 .. 415069919
+start sample:       108000000 (.dat sample; 108000000 into the input hex)
+start time:         5400.0000 s (1:30:00.000)
+number of samples:  10000 (500 ms)
+end sample:         108009999 (last sample of the batch), 5400.5000 s (1:30:00.500)
+output hex:         /data/spiking_algorithm/run-files/firmaware-tools/ms51_s108000000_n10000_hex.txt (2520000 bytes, one per line)
+value range:        -4342 .. 4826 (int16)
+check:              the batch matches the .dat at the start sample
+flows.c flags:      -I /data/spiking_algorithm/ms51/pershank -DSTART_SAMPLE=108000000u -DN_SAMPLES=10000u -DIN_FILE='"app_src_dir/ms51_s108000000_n10000_hex.txt"'  (spike times come out as .dat samples)

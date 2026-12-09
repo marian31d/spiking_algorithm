@@ -6,6 +6,9 @@
 #define N_SHANKS 12
 #define NCHAN_MAX 11
 #define NCLU_ALL 392
+// channels per time step: NCHAN_BIN in the .dat file, the shanks use the first NCHAN of them
+#define NCHAN 124
+#define NCHAN_BIN 136
 
 // shank number N of each shank_<N> folder (the probe's kcoords value)
 const int shank_id[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
