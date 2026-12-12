@@ -486,20 +486,30 @@ int main(void) {
 #include <ddp23_libs.h>
 
 #ifndef IN_FILE
-#define IN_FILE  "app_src_dir/flows_in_hex.txt"
+#define IN_FILE  "app_src_dir/ms51_s108000000_n1000_hex.txt"
 #endif
 #ifndef OUT_FILE
 #define OUT_FILE "app_src_dir/spikes.txt"
 #endif
 #ifndef N_SAMPLES
-#define N_SAMPLES 2000u   // frames in IN_FILE (bm_load_hex_file has no end-of-file signal)
+#define N_SAMPLES 1000u   // frames in IN_FILE; must not be more: a load that starts at the end of the
+                          // file never reports done (bm_check_soc_load_hex_file returns 0 while running)
 #endif
+#define FRAMES_PER_LOAD 16   // frames per testbench load: 16 x NCHAN x 2 bytes (~4 KB for 126 channels)
 
 static unsigned int f_in, f_out;   // testbench file ids
+static int16_t frames[FRAMES_PER_LOAD][NCHAN];
 
-static int platform_read_frame(int16_t frame[NCHAN]) {   // next time step; 0 = a frame was read
-    bm_load_hex_file(f_in, NCHAN * sizeof(int16_t), (unsigned char *)frame);
-    return 0;
+// loads up to max_frames frames into frames[], returns how many were loaded. The testbench writes the
+// bytes straight into memory (no per-byte bus traffic, unlike bm_load_hex_file)
+static int load_bytes;   // byte count of the last load, as the testbench reported it
+static int load_frames(int max_frames) {
+    int bytes = max_frames * NCHAN * (int)sizeof(int16_t);
+    bm_start_soc_load_hex_file(f_in, bytes, (unsigned char *)frames);
+    int got;
+    while ((got = bm_check_soc_load_hex_file()) == 0) ;   // 0 while the load is running, then the byte count
+    load_bytes = got;
+    return got / (NCHAN * (int)sizeof(int16_t));
 }
 
 static void platform_emit_spike(uint32_t t, uint16_t template_id, float amp) {
@@ -511,9 +521,9 @@ static void emit_spike(uint32_t t, uint16_t template_id, float amp) { platform_e
 static void debug_cf_block(uint32_t t, const float *cf) { (void)t; (void)cf; }
 static void debug_data_row(uint32_t t, const float *row) { (void)t; (void)row; }
 
-static int16_t frame[NCHAN];
-
 int main(void) {
+    bm_printf("Processing %u frames from %s (headers: %d shanks, %d channels, %d templates)\n",   // first: shows
+              (unsigned)N_SAMPLES, IN_FILE, N_SHANKS, NCHAN, NCLU_ALL);   // main was reached and which headers
     if (flows_init() != 0) {
         bm_printf("shank_chanMap has a channel outside the first %d channels\n", NCHAN);
         sim_error();
@@ -521,9 +531,27 @@ int main(void) {
     }
     f_in  = bm_fopen_r(IN_FILE);
     f_out = bm_fopen_w(OUT_FILE);
-    bm_printf("Processing %u frames from %s\n", (unsigned)N_SAMPLES, IN_FILE);
-    for (uint32_t i = 0; i < N_SAMPLES && platform_read_frame(frame) == 0; i++)
-        flows_step(frame, i);
+    bm_printf("Files open\n");
+    ENABLE_CYCLE_COUNT;
+    RESET_CYCLE_COUNT;
+    uint32_t i = 0;
+    while (i < N_SAMPLES) {
+        int want = (N_SAMPLES - i < FRAMES_PER_LOAD) ? (int)(N_SAMPLES - i) : FRAMES_PER_LOAD;
+        int n = load_frames(want);
+        if (n > 0 && i < 4 * FRAMES_PER_LOAD) {   // load check: first and last 8 bytes of the first 4 loads,
+            const unsigned char *b = (const unsigned char *)frames;   // to compare with the hex file
+            const unsigned char *e = b + n * NCHAN * (int)sizeof(int16_t) - 8;
+            bm_printf("load at frame %u: %d bytes, first %02x %02x %02x %02x %02x %02x %02x %02x, "
+                      "last %02x %02x %02x %02x %02x %02x %02x %02x\n", (unsigned)i, load_bytes,
+                      b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+        }
+        for (int k = 0; k < n; k++, i++)
+            flows_step(frames[k], i);
+        if (n < want) break;                    // file ended early
+        if (i % 160 == 0)
+            bm_printf("frame %u, cycles %u, spikes %u\n",
+                      (unsigned)i, (unsigned)get_cycle_count(), (unsigned)num_spikes);
+    }
     bm_fclose(f_in);
     bm_fclose(f_out);
     bm_printf("Done: %u spikes written to %s\n", (unsigned)num_spikes, OUT_FILE);

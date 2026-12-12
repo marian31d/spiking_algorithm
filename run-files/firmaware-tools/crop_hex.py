@@ -32,7 +32,7 @@ IN_HEX_START = 0            # .dat sample of the first frame in IN_HEX (0 = star
 IN_HEX_ALL_CHANNELS = True  # True: IN_HEX has all NCHAN_BIN channels of every sample (hex of the whole .dat);
                             # False: only the first NCHAN (the format flows.c reads)
 BATCH_START = 108000000     # .dat sample of the first frame of the batch
-N_SAMPLES = 10000            # samples (frames) in the batch
+N_SAMPLES = 1000            # samples (frames) in the batch
 OUT_DIR = "/data/spiking_algorithm/run-files/firmaware-tools"              # None: the folder of IN_HEX
 CHECK_DAT = True            # compare the batch with the .dat (confirms IN_HEX_START, IN_HEX_ALL_CHANNELS and DATASET)
 # ---------------------------------------------------
