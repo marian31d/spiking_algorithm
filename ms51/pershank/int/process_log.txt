@@ -1,0 +1,47 @@
+Reading data from /data/mS51/dat/mS51_49/mS51_49.dat...
+Processed 0 samples... out of 4000000
+Processed 100000 samples... out of 4000000
+Processed 200000 samples... out of 4000000
+Processed 300000 samples... out of 4000000
+Processed 400000 samples... out of 4000000
+Processed 500000 samples... out of 4000000
+Processed 600000 samples... out of 4000000
+Processed 700000 samples... out of 4000000
+Processed 800000 samples... out of 4000000
+Processed 900000 samples... out of 4000000
+Processed 1000000 samples... out of 4000000
+Processed 1100000 samples... out of 4000000
+Processed 1200000 samples... out of 4000000
+Processed 1300000 samples... out of 4000000
+Processed 1400000 samples... out of 4000000
+Processed 1500000 samples... out of 4000000
+Processed 1600000 samples... out of 4000000
+Processed 1700000 samples... out of 4000000
+Processed 1800000 samples... out of 4000000
+Processed 1900000 samples... out of 4000000
+Processed 2000000 samples... out of 4000000
+Processed 2100000 samples... out of 4000000
+Processed 2200000 samples... out of 4000000
+Processed 2300000 samples... out of 4000000
+Processed 2400000 samples... out of 4000000
+Processed 2500000 samples... out of 4000000
+Processed 2600000 samples... out of 4000000
+Processed 2700000 samples... out of 4000000
+Processed 2800000 samples... out of 4000000
+Processed 2900000 samples... out of 4000000
+Processed 3000000 samples... out of 4000000
+Processed 3100000 samples... out of 4000000
+Processed 3200000 samples... out of 4000000
+Processed 3300000 samples... out of 4000000
+Processed 3400000 samples... out of 4000000
+Processed 3500000 samples... out of 4000000
+Processed 3600000 samples... out of 4000000
+Processed 3700000 samples... out of 4000000
+Processed 3800000 samples... out of 4000000
+Processed 3900000 samples... out of 4000000
+Processing complete. Detected 112235 spikes.
+Saving results in Kilosort format...
+Saved 112235 spikes to /data/spiking_algorithm/firmware/int/spike_times.npy
+Saved 112235 spikes to /data/spiking_algorithm/firmware/int/spike_clusters.npy
+Saved 112235 spikes to /data/spiking_algorithm/firmware/int/amplitudes.npy
+Done!
